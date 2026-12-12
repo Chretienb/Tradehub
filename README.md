@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Tradehub
 
-## Getting Started
+A full-stack **vendor marketplace** — buyers browse products from verified vendors, and payments are held in **escrow** until the deal completes. Built with Next.js (App Router) and a Postgres/Supabase backend secured end to end with row-level security.
 
-First, run the development server:
+## What it does
+
+- **Vendor onboarding & verification** — vendors sign up, register business details, and list products under their own account.
+- **Product catalog** — browse and search products by category; each product belongs to a verified vendor.
+- **Escrow-protected payments** — funds are held and released through a server-side Postgres function, so neither side is exposed to the other's risk.
+- **Accounts & auth** — email/phone authentication wired through Supabase, with profile and vendor dashboards.
+- **Notifications** — multi-channel notification plumbing for order and account events.
+- **Internationalized** — multi-language UI (i18n).
+
+## Engineering highlights
+
+- **Security by default:** every table is protected with **Row-Level Security** — dedicated migrations wire up auth, enforce per-vendor data isolation, and gate access. A buyer can never read or write another vendor's data.
+- **Escrow as a database RPC:** the payment flow is a single, auditable Postgres function (`escrow_payment_rpc`) rather than scattered client logic — the money path lives in one place, inside a transaction.
+- **Server-side auth:** uses `@supabase/ssr` so sessions are validated on the server, not trusted from the client.
+- **Versioned schema:** the entire backend — schema, RLS, auth triggers, seed data, business rules — is captured in ordered SQL migrations, so the database is reproducible from scratch.
+
+## Stack
+
+**Frontend** · Next.js 15 (App Router) · React · TypeScript · Tailwind CSS · shadcn/ui · Base UI
+**Backend** · Supabase (Postgres, Auth, RLS) · SQL migrations · server-side rendering
+
+## Run it locally
 
 ```bash
+npm install
+# add your Supabase keys to .env.local (NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY)
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Apply the database with the Supabase CLI:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+supabase start
+supabase db reset   # runs every migration in supabase/migrations
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Then open [http://localhost:3000](http://localhost:3000).
 
-## Learn More
+## Project layout
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Path | Contents |
+|---|---|
+| `src/app` | App Router pages — vendors, products, account, auth, API routes |
+| `src/components` | UI components (shadcn/ui based) |
+| `src/lib` | Supabase clients, i18n, data helpers |
+| `supabase/migrations` | Ordered SQL: schema, RLS, auth wiring, escrow RPC, notifications, seed |
